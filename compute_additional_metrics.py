@@ -295,8 +295,8 @@ def count_golden_passages(context: Sequence, qid: str) -> int:
     for index, entry in enumerate(context):
         if not isinstance(entry, dict):
             continue
-        query_ids = entry.get("query_ids") or entry.get("query_id")
-        if not isinstance(query_ids, list) or qid not in {str(q) for q in query_ids}:
+        doc_title = entry.get("title") or ""
+        if f"golden-{qid}" not in str(doc_title).strip() :
             continue
         title = entry.get("title")
         found.add(str(title) if title is not None else f"#{index}")
@@ -900,7 +900,7 @@ def parse_judge_bool(text: str) -> bool:
     raise ValueError(f"Unsupported judge response: {parsed}")
 
 
-def judge_result(client: Any, result: Dict[str, Any], target_key: str, print_prompt: bool = True) -> bool:
+def judge_result(client: Any, result: Dict[str, Any], target_key: str, print_prompt: bool = False) -> bool:
     """Judge one result entry using only its question / target / ground_truth / answer."""
     qid = str(result.get("id", ""))
     answer = str(result.get("answer") or "").strip()

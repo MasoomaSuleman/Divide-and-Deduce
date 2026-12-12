@@ -279,6 +279,7 @@ def encode_corpus_contriever(
         if cid in corpus_query_mapping:
             query_ids = corpus_query_mapping[cid]
             text_dict["query_id"] = query_ids[0]
+            text_dict["title"] = f"golden-{query_ids[0]}-{cid}"
         texts.append(text_dict)
     
     if not emb_path.exists():
