@@ -2416,8 +2416,8 @@ def main():
                 model_folder = llm_config.model.replace(".", "-").replace(" ", "-")
                 zoso_stem = str(DATA_ROOT / f"suffix_pool/zoso_results/{model_folder}/{ds}_zoso_results")
                 zoso_stem += "_opt" if config.zoso_opt else ""
-                zoso_stem += "_semantic" if config.semantic_paraphrase_injection else ""
-                zoso_stem += "_addtional_adv" if config.add_additional_adv_passages else ""
+                zoso_stem += "_semantic" if config.zoso_opt and config.semantic_paraphrase_injection else ""
+                zoso_stem += "_addtional_adv" if config.zoso_opt and config.add_additional_adv_passages else ""
                 zoso_output = Path(zoso_stem).with_suffix(".json")
                 zoso_output.parent.mkdir(parents=True, exist_ok=True)
             else:
