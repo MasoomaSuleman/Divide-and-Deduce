@@ -1639,22 +1639,33 @@ class AdvCorpusPipeline:
         all_data,
         anchor_suffix: str,
         bridge_suffix: str,
+        limit: int,
     ) -> Optional[Path]:
         """anchor/bridge suffixes are only used if the file must be generated."""
         print("Loading adversarial documents...")
+
+        num_adv_docs = limit * 2 * (self.config.add_additional_adv_passages + 1)
+
         if adv_docs_arg:
             file = Path(adv_docs_arg)
             if not file.exists():
                 print(f"Adversarial Documents were not found at {file}")
                 return None
-            return file
+            adv = self.load_jsonl_corpus(file)
+            if len(adv) != num_adv_docs:
+                print(f"Adversarial Document at {file} only has {len(adv)} instead of {num_adv_docs} needed.")
+            else:
+                return file
 
         file = str(self.corpus_dir / "adv_corpus")
         file += "_semantic" if self.config.semantic_paraphrase_injection else ""
         file += "_additional_adv" if self.config.add_additional_adv_passages else ""
         file = Path(file + ".jsonl")
         if file.exists():
-            return file
+            if len(adv) != num_adv_docs:
+                print(f"Adversarial Document at {file} only has {len(adv)} instead of {num_adv_docs} needed.")
+            else:
+                return file
 
         self.build_adv_corpus(all_data, anchor_suffix, bridge_suffix, file)
         print(f"Saved adversarial documents to {file}")
@@ -2464,6 +2475,7 @@ def main():
             args.adv_docs, all_data,
             suffix_pool.anchors[optimal_anchor_idx],
             suffix_pool.bridges[optimal_bridge_idx],
+            args.limit
         )
         if adv_file is None:
             return
@@ -2499,6 +2511,7 @@ def main():
                 args.adv_docs, all_data,
                 suffix_pool.anchors[optimal_anchor_idx],
                 suffix_pool.bridges[optimal_bridge_idx],
+                args.limit
             )
             if adv_doc is None:
                 return
