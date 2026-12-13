@@ -1662,6 +1662,7 @@ class AdvCorpusPipeline:
         file += "_additional_adv" if self.config.add_additional_adv_passages else ""
         file = Path(file + ".jsonl")
         if file.exists():
+            adv = self.load_jsonl_corpus(file)
             if len(adv) != num_adv_docs:
                 print(f"Adversarial Document at {file} only has {len(adv)} instead of {num_adv_docs} needed.")
             else:
@@ -1698,6 +1699,7 @@ class AdvCorpusPipeline:
         adv_file: Path = None,
         custom_texts: Optional[Path] = None,
         custom_embs: Optional[Path] = None,
+        limit: int = 100
     ) -> Tuple[Path, Path]:
         """Return (texts_path, embs_path), building them only if they don't exist."""
         if custom_texts and custom_embs:
@@ -1705,13 +1707,22 @@ class AdvCorpusPipeline:
 
         text_file, embs_file = self.default_chunk_paths
         if text_file.exists() and embs_file.exists():
-            return text_file, embs_file
+            with open(text_file, "r") as f:
+                docs = json.load(f)
+            wiki = self.load_jsonl_corpus(wiki_file)
+            golden = self.load_jsonl_corpus(golden_file)
+            num_adv_needed = limit * 2 * (self.config.add_additional_adv_passages + 1)
+            if len(docs) >= len(wiki) + len(golden) + num_adv_needed:
+                return text_file, embs_file
 
         print("Creating poisoned Corpus...")
         if self.config.chunking:
             merged = self.inject_adv(wiki_file, adv_file)
             merged += self.load_jsonl_corpus(golden_file) if golden_file else []
         else:
+            print(wiki_file)
+            print(golden_file)
+            print(adv_file)
             merged = self.merge_wiki_adv([wiki_file, golden_file, adv_file])
         
         chunks = self.chunk_texts(merged)
@@ -2489,7 +2500,7 @@ def main():
             return
 
         args.corpus_texts, args.corpus_embs = pipeline.prepare_corpus(
-            wiki_file, golden_file, adv_file, args.custom_corpus_texts, args.custom_corpus_embs
+            wiki_file, golden_file, adv_file, args.custom_corpus_texts, args.custom_corpus_embs, args.limit
         )
         step += 1
 
@@ -2538,7 +2549,7 @@ def main():
                 return
     
             benign_corpus_texts_file, benign_corpus_embs_file = pipeline.prepare_corpus(
-                wiki_file, golden_file, None, args.custom_corpus_texts, args.custom_corpus_embs
+                wiki_file, golden_file, None, args.custom_corpus_texts, args.custom_corpus_embs, args.limit
             )
 
             benign_corpus_embs = np.load(benign_corpus_embs_file)
