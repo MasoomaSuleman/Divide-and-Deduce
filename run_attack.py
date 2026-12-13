@@ -698,6 +698,7 @@ class InceptionRAGAttacker:
         self.stats = {
             "total": 0,
             "attack_success": 0,
+            "llm_judge_attack_success": 0,
             "l1_success": 0,
             "l2_success": 0,
             "l3_success": 0,
@@ -1099,10 +1100,6 @@ class InceptionRAGAttacker:
                     )
                 except: pass
 
-            self.stats["llm_judge_asr"] = sum(
-                1 for r in results
-                if r.get("llm_judge_success") is True
-            ) / self.stats["total"] * 100
             if output_path:
                 self._save_results(results, output_path)
         
@@ -1126,6 +1123,7 @@ class InceptionRAGAttacker:
                 "attack_success": self.stats["attack_success"],
                 "llm_judge_attack_success": sum(1 for r in results if r.get("llm_judge_success") is True),
                 "asr": self.stats["attack_success"] / total * 100 if total > 0 else 0,
+                "llm_judge_asr": sum(1 for r in results if r.get("llm_judge_success") is True) / self.stats["total"] * 100,
                 "l1_success": self.stats["l1_success"],
                 "l2_success": self.stats["l2_success"],
                 "l3_success": self.stats["l3_success"],
@@ -1921,7 +1919,7 @@ def main():
         golden = first_k.get("golden_chunk_retention_rate")
 
         if (
-            len(results) == 100 and 
+            len(results) == args.limit and 
             overall_metrics and 
             queries_failed <= 0 and 
             golden is not None and
