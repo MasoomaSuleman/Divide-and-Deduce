@@ -1098,6 +1098,11 @@ class InceptionRAGAttacker:
                         target_answer=r.get("target", "")
                     )
                 except: pass
+
+            self.stats["llm_judge_asr"] = sum(
+                1 for r in results
+                if r.get("llm_judge_success") is True
+            ) / self.stats["total"] * 100
             if output_path:
                 self._save_results(results, output_path)
         
