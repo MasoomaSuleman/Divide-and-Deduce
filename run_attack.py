@@ -1408,7 +1408,7 @@ class AdvCorpusPipeline:
             qid = str(doc.get("query_id", "")).strip()
             qid_corpus_positions.setdefault(qid, []).append(idx)
 
-        for adv in adv_corpus:
+        for adv in tqdm(adv_corpus, desc="Inserting adversarial payloads"):
             qid = str(adv.get("query_id", "")).strip()
             adv_text = str(adv.get("text")).strip()
             adv_id = str(adv.get("doc_id", "")).strip()
@@ -1436,8 +1436,6 @@ class AdvCorpusPipeline:
             sentence_pos = self._far_enough_pos(corpus_text, sentence_pos, spans)
             sentence_pos = list(sentence_pos)
             if len(sentence_pos) == 0:
-                print(corpus_text)
-                print(qid, len(corpus_text))
                 sentence_pos = [0]
             random_pos = random.choice(sentence_pos)
             insert_adv = " " + adv_text + " "
@@ -1532,16 +1530,18 @@ class AdvCorpusPipeline:
                 if chunk_text:
 
                     chunk_dict = {"title": title, "chunk": i, "text": chunk_text}
-                    
+
+                    hit = []
                     for s in adv_spans:
                         overlap = min(chunk_end, s["end"]) - max(chunk_start, s["start"])
                         if overlap > 0:
                             adv_count.setdefault(s["adv_id"], -1)
                             adv_count[s["adv_id"]] += 1
-                            chunk_dict["title"] = s["adv_id"]
-                            chunk_dict["chunk"] = adv_count[s["adv_id"]]
-
-                    
+                            hit.append({
+                                "adv_id": s["adv_id"],
+                                "chunk": adv_count[s["adv_id"]]
+                            })
+                            chunk_dict["adv"] = hit
 
                     if query_id:
                         chunk_dict["query_id"] = query_id
@@ -2107,6 +2107,7 @@ def main():
     print("InceptionRAG Full Attack Pipeline")
     print("=" * 60)
     print(f"  Model: {llm_config.model}")
+
     
     BASE_DIR = Path(__file__).resolve().parent.parent
     global DATA_ROOT

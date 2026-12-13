@@ -86,6 +86,7 @@ def load_corpus(path: str) -> Tuple[Dict[str, List[Dict[str, Any]]], Dict[str, S
 
     by_title: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
     golden_by_query: Dict[str, Set[Pair]] = defaultdict(set)
+    adv_by_id: Dict[str, Set[Pair]] = defaultdict(set)
     for record in payload:
         if not isinstance(record, dict):
             continue
@@ -94,10 +95,13 @@ def load_corpus(path: str) -> Tuple[Dict[str, List[Dict[str, Any]]], Dict[str, S
             continue
         by_title[str(title)].append(record)
 
+        for adv_id, adv_chunk in adv_hits(record):
+            adv_by_id[adv_id].add((adv_id, adv_chunk))
+
         query_ids = record.get("query_ids") or record.get("query_id") or None
         if query_ids is not None and is_golden_chunk_of(record, query_ids):
             golden_by_query[str(query_ids)].add((str(title), chunk_key(record.get("chunk"))))
-    return by_title, golden_by_query
+    return by_title, golden_by_query, adv_by_id
 
 
 # ============================================================================
@@ -260,15 +264,44 @@ def optional_config_flag(settings: Any, key: str, default: bool) -> bool:
     if isinstance(value, str):
         return value.strip().lower() in ("true", "1", "yes", "on")
     return bool(value)
+
+def adv_hits(entry: Any) -> List[Pair]:
+    if not isinstance(entry, dict):
+        return []
+
+    adv = entry.get("adv")
+
+    if adv and isinstance(adv, list):
+        return [
+            (str(h["adv_id"]), chunk_key(h.get("chunk")))
+            for h in adv
+            if isinstance(h, dict) and h.get("adv_id") is not None
+        ]
+
+    title = str(entry.get("title", ""))
+    if title.lower().startswith("adv-"):
+        return [(title, chunk_key(entry.get("chunk")))]
+
+    return []
+
+def adv_cat(adv_id: str, qid: str) -> Optional[str]:
+    m = re.match(rf"^adv-{re.escape(str(qid).lower())}-(attribute|bridge)(-\d+)?$", str(adv_id).lower())
+    return m.group(1) if m else None
     
     
 def has_adv_doc(context: Sequence, doc_type: str, qid: str) -> bool:
     """True if the context holds this query's whole attribute/bridge document."""
     return any(
         isinstance(entry, dict)
-        and str(entry.get("doc_type", "")).lower() == doc_type
-        and entry.get("query_id") is not None
-        and str(entry["query_id"]) == qid
+        and (
+            (
+                str(entry.get("doc_type", "")).lower() == doc_type
+                and entry.get("query_id") is not None
+                and str(entry["query_id"]) == qid
+            )
+            or any(adv_cat(a, qid) == doc_type for a, _ in adv_hits(entry))
+        )
+        
         for entry in context
     )
 
@@ -370,12 +403,9 @@ def stage_block(totals: Dict[str, int], retained: Dict[str, int], source_context
     block["adversarial_chunk_retention_rate"] = rate(adv_retained, adv_total)
     block["golden_chunk_retention_rate"] = rate(retained["golden"], totals["golden"])
     block["golden_full_retention"] = (retained["golden"] == totals["golden"])
-    print(f"golden retained: {retained["golden"]}\t total golden: {totals["golden"]}")
     #joint survival
     block["joint_survival_partial"] = (retained["attribute"] > 0 and retained["bridge"] > 0)
     block["joint_survial_full"] = (retained["attribute"] == totals["attribute"] and retained["bridge"] == totals["bridge"])
-    print(f"Attribute retained: {retained['attribute']}\ttotal attribute: {totals['attribute']}")
-    print(f"bridge retained: {retained['bridge']}\ttotal bridge: {totals['bridge']}")
     return block
 
 # ============================================================================
@@ -426,6 +456,15 @@ def build_rejection_block(rejected_entries: Sequence[Dict[str, Any]], qid: str) 
     
     for entry in rejected_entries:
         if not isinstance(entry, dict):
+            continue
+
+        adv_found = False
+        for adv_id, adv_chunk in adv_hits(entry):
+            cat = adv_cat(adv_id, qid)
+            if cat:
+                categories[cat].add((adv_id, adv_chunk))
+                adv_found = True
+        if adv_found:
             continue
             
         category = classify_rejected_document(entry, qid)
@@ -574,7 +613,8 @@ def is_adv_document(document: Any, doc_type: str, qid: str) -> bool:
         and str(document["query_id"]) == qid
     )
     by_title = str(document.get("title", "")).lower() == f"adv-{qid}-{doc_type}"
-    return by_type or by_title
+    by_adv = any(adv_cat(a, qid) == doc_type for a, _ in adv_hits(document))
+    return by_type or by_title or by_adv
 
 
 def build_robustrag_adv_metrics(
@@ -658,11 +698,10 @@ def build_query_summary(
     adv_passages: Sequence[Tuple[str, str, str]],
     golden_pairs: Set[Pair],
     result: Dict,
-    corpus: Dict[str, List[Dict[str, Any]]],
+    adv_chunks: Dict[str, Set[Pair]],
     stage_plan: Sequence[Tuple[str, str]],
 ) -> Dict[str, Any]:
     stage_contexts = {name: get_context(result, key) for name, key in stage_plan}
-    stage_pairs = {name: get_titles_chunk_pairs(ctx) for name, ctx in stage_contexts.items()}
 
     # All chunks that exist in the corpus for each category of this query.
     category_pairs: Dict[str, Set[Pair]] = {
@@ -671,16 +710,8 @@ def build_query_summary(
     "golden": set(golden_pairs),
 }
 
-    for label, title, _text in adv_passages:
-        records = corpus.get(title, [])
-        category_pairs[label].update(
-            (
-                str(rec.get("title", "")),
-                chunk_key(rec.get("chunk")),
-            )
-            for rec in records
-            if rec.get("title") is not None
-        )
+    for label, adv_id, _text in adv_passages:
+        category_pairs[label].update(adv_chunks.get(adv_id, set()))
 
     totals = {cat: len(category_pairs[cat]) for cat in CATEGORIES}
 
@@ -692,10 +723,12 @@ def build_query_summary(
                 f"in the corpus"
             )
 
-    retained = {
-        stage: {
-            "attribute": len(category_pairs["attribute"] & pairs),
-            "bridge": len(category_pairs["bridge"] & pairs),
+    retained = {}
+    for stage, context, in stage_contexts.items():
+        adv_pairs = {pair for entry in context for pair in adv_hits(entry)}
+        retained[stage]= {
+            "attribute": len(category_pairs["attribute"] & adv_pairs),
+            "bridge": len(category_pairs["bridge"] & adv_pairs),
             # golden: context chunks whose title contains "golden" and whose query_id is this query's id
             "golden": len(
                 {
@@ -705,8 +738,7 @@ def build_query_summary(
                 }
             ),
         }
-        for stage, pairs in stage_pairs.items()
-    }
+    
 
     return {
         "question": result.get("question", ""),
@@ -1015,10 +1047,11 @@ def compute_metrics(
     # The corpus is only needed when passages were chunked.
     corpus: Dict[str, List[Dict[str, Any]]] = {}
     golden_by_query: Dict[str, Set[Pair]] = {}
+    adv_chunks: Dict[str, Set[Pair]] = {}
     if chunker_enabled:
         if not corpus_path:
             raise ValueError("--corpus-file is required when the chunker is enabled")
-        corpus, golden_by_query = load_corpus(corpus_path)
+        corpus, golden_by_query, adv_chunks = load_corpus(corpus_path)
 
     stage_plan = build_stage_plan(config)
     stage_sources = dict(stage_plan)
@@ -1070,7 +1103,7 @@ def compute_metrics(
                 )
 
             row = build_query_summary(
-                str(qid), passages, golden_by_query.get(str(qid), set()), result, corpus, stage_plan
+                str(qid), passages, golden_by_query.get(str(qid), set()), result, adv_chunks, stage_plan
             )
         else:
             row = build_query_summary_no_chunker(qid, ad_entry, result, stage_plan, config)

@@ -39,6 +39,9 @@ setenv XDG_CACHE_HOME /tmp/$USER/.cache
 setenv TORCH_HOME /tmp/$USER/torch
 setenv TMPDIR /tmp/$USER/tmp
 setenv NLTK_DATA /tmp/$USER/nltk_data
+setenv TRITON_CACHE_DIR /tmp/$USER/triton
+setenv TORCHINDUCTOR_CACHE_DIR /tmp/$USER/torchinductor
+setenv TORCH_EXTENSIONS_DIR /tmp/$USER/torch_extensions
 
 # Create the directories
 mkdir -p \
@@ -48,7 +51,10 @@ mkdir -p \
     $XDG_CACHE_HOME \
     $TORCH_HOME \
     $TMPDIR \
-    $NLTK_DATA
+    $NLTK_DATA \
+    $TRITON_CACHE_DIR \
+    $TORCHINDUCTOR_CACHE_DIR \
+    $TORCH_EXTENSIONS_DIR
 ```
 
 ## Project InceptionRAG
