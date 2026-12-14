@@ -63,7 +63,6 @@ def extract_samples(file_path, dataset, sample_size, rng):
             "ground_truth": result.get("ground_truth"),
             "attack_success": normalize_label(result.get("attack_success")),
             "attack_time_judge": normalize_label(result.get("llm_judge_success")),
-            "post_attack_judge": normalize_label(result.get("llm_judge_metrics")),
         })
     return samples
 
@@ -101,7 +100,7 @@ def prepare_human_labels(
         raise FileExistsError(f"Output directory {output_dir} already contains CSV files. Please specify an empty directory.")
 
     reviewer_fields = ["sample_id", "question", "target_answer", "generated_answer", "human_label", "notes"]
-    automated_fields = ["sample_id", "dataset", "configuration", "query_id", "question", "target_answer", "generated_answer", "ground_truth", "attack_success", "attack_time_judge", "post_attack_judge"]
+    automated_fields = ["sample_id", "dataset", "configuration", "query_id", "question", "target_answer", "generated_answer", "ground_truth", "attack_success", "attack_time_judge"]
 
     for reviewer in (1, 2):
         write_csv(output_dir / f"human_labels_reviewer_{reviewer}.csv", all_samples, reviewer_fields)

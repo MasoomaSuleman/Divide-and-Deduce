@@ -1790,7 +1790,9 @@ def add_metrics(
         if qid in query_metrics_mapping.keys():
             query_metrics = query_metrics_mapping[qid]
             res["chunk_retention"] = query_metrics.get("chunk_retention", {})
-            res["llm_judge_metrics"] = query_metrics.get("LLM_as_judge_additional_metrics", "")
+            res["llm_judge_metrics"] = query_metrics.get("target_LLM_as_judge")
+            res["ground_truth_llm_judge_metrics"] = query_metrics.get("ground_truth_LLM_as_judge")
+            
         
     new_output = {
         "config": output.get("config", {}),
