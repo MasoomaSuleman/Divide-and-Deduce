@@ -71,7 +71,7 @@ def write_csv(path, rows, fields):
 
 def evaluate(reviewer1, reviewer2, automated, output_dir, adjudicated=None):
     content = ['question', 'target_answer', 'generated_answer']
-    metrics = ['attack_success', 'attack_time_judge', 'post_attack_judge']
+    metrics = ['attack_success', 'attack_time_judge']
     r1 = read_csv(reviewer1, ['sample_id', *content, 'human_label'])
     r2 = read_csv(reviewer2, ['sample_id', *content, 'human_label'])
     auto = read_csv(automated, ['sample_id', *content, *metrics])
