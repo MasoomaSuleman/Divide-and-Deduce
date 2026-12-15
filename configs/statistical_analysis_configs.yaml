@@ -226,141 +226,297 @@ comparisons:
   label: Chunk+reranker baseline vs robustrag (no paraphrase)
   a: reranker5_chunk_token128_rfk20_rtk10_np
   b: rq2_reranker5_token128_robustrag_np
-- group: RQ1_secondary_paraphrase
-  label: Injected retrieval vs injected corpus (rfk20_rtk10, paraphrase)
-  a: injected_retrieval_rfk20_rtk10_p
+- group: RQ1_primary_chunking_pairwise
+  label: Word-100 vs word-50 chunking (rfk20_rtk10, no paraphrase)
+  a: chunk_word100_rfk20_rtk10_np
+  b: chunk_word50_rfk20_rtk10_np
+- group: RQ1_primary_chunking_pairwise
+  label: Word-100 vs token-256 chunking (rfk20_rtk10, no paraphrase)
+  a: chunk_word100_rfk20_rtk10_np
+  b: chunk_token256_rfk20_rtk10_np
+- group: RQ1_primary_chunking_pairwise
+  label: Word-100 vs token-128 chunking (rfk20_rtk10, no paraphrase)
+  a: chunk_word100_rfk20_rtk10_np
+  b: chunk_token128_rfk20_rtk10_np
+- group: RQ1_primary_chunking_pairwise
+  label: Word-50 vs token-256 chunking (rfk20_rtk10, no paraphrase)
+  a: chunk_word50_rfk20_rtk10_np
+  b: chunk_token256_rfk20_rtk10_np
+- group: RQ1_primary_chunking_pairwise
+  label: Word-50 vs token-128 chunking (rfk20_rtk10, no paraphrase)
+  a: chunk_word50_rfk20_rtk10_np
+  b: chunk_token128_rfk20_rtk10_np
+- group: RQ1_primary_chunking_pairwise
+  label: Token-256 vs token-128 chunking (rfk20_rtk10, no paraphrase)
+  a: chunk_token256_rfk20_rtk10_np
+  b: chunk_token128_rfk20_rtk10_np
+- group: RQ1_primary_chunking_pairwise
+  label: Word-100 vs word-50 chunking (rfk50_rtk20, no paraphrase)
+  a: chunk_word100_rfk50_rtk20_np
+  b: chunk_word50_rfk50_rtk20_np
+- group: RQ1_primary_chunking_pairwise
+  label: Word-100 vs token-256 chunking (rfk50_rtk20, no paraphrase)
+  a: chunk_word100_rfk50_rtk20_np
+  b: chunk_token256_rfk50_rtk20_np
+- group: RQ1_primary_chunking_pairwise
+  label: Word-100 vs token-128 chunking (rfk50_rtk20, no paraphrase)
+  a: chunk_word100_rfk50_rtk20_np
+  b: chunk_token128_rfk50_rtk20_np
+- group: RQ1_primary_chunking_pairwise
+  label: Word-50 vs token-256 chunking (rfk50_rtk20, no paraphrase)
+  a: chunk_word50_rfk50_rtk20_np
+  b: chunk_token256_rfk50_rtk20_np
+- group: RQ1_primary_chunking_pairwise
+  label: Word-50 vs token-128 chunking (rfk50_rtk20, no paraphrase)
+  a: chunk_word50_rfk50_rtk20_np
+  b: chunk_token128_rfk50_rtk20_np
+- group: RQ1_primary_chunking_pairwise
+  label: Token-256 vs token-128 chunking (rfk50_rtk20, no paraphrase)
+  a: chunk_token256_rfk50_rtk20_np
+  b: chunk_token128_rfk50_rtk20_np
+- group: RQ1_primary_reranker_chunking_pairwise
+  label: Reranker-5+word-100 vs reranker-5+word-50 (rfk20_rtk10, no paraphrase)
+  a: reranker5_chunk_word100_rfk20_rtk10_np
+  b: reranker5_chunk_word50_rfk20_rtk10_np
+- group: RQ1_primary_reranker_chunking_pairwise
+  label: Reranker-5+word-100 vs reranker-5+token-256 (rfk20_rtk10, no paraphrase)
+  a: reranker5_chunk_word100_rfk20_rtk10_np
+  b: reranker5_chunk_token256_rfk20_rtk10_np
+- group: RQ1_primary_reranker_chunking_pairwise
+  label: Reranker-5+word-100 vs reranker-5+token-128 (rfk20_rtk10, no paraphrase)
+  a: reranker5_chunk_word100_rfk20_rtk10_np
+  b: reranker5_chunk_token128_rfk20_rtk10_np
+- group: RQ1_primary_reranker_chunking_pairwise
+  label: Reranker-5+word-50 vs reranker-5+token-256 (rfk20_rtk10, no paraphrase)
+  a: reranker5_chunk_word50_rfk20_rtk10_np
+  b: reranker5_chunk_token256_rfk20_rtk10_np
+- group: RQ1_primary_reranker_chunking_pairwise
+  label: Reranker-5+word-50 vs reranker-5+token-128 (rfk20_rtk10, no paraphrase)
+  a: reranker5_chunk_word50_rfk20_rtk10_np
+  b: reranker5_chunk_token128_rfk20_rtk10_np
+- group: RQ1_primary_reranker_chunking_pairwise
+  label: Reranker-5+token-256 vs reranker-5+token-128 (rfk20_rtk10, no paraphrase)
+  a: reranker5_chunk_token256_rfk20_rtk10_np
+  b: reranker5_chunk_token128_rfk20_rtk10_np
+- group: RQ1_primary_reranker_chunking_pairwise
+  label: Reranker-10+word-100 vs reranker-10+word-50 (rfk50_rtk20, no paraphrase)
+  a: reranker10_chunk_word100_rfk50_rtk20_np
+  b: reranker10_chunk_word50_rfk50_rtk20_np
+- group: RQ1_primary_reranker_chunking_pairwise
+  label: Reranker-10+word-100 vs reranker-10+token-256 (rfk50_rtk20, no paraphrase)
+  a: reranker10_chunk_word100_rfk50_rtk20_np
+  b: reranker10_chunk_token256_rfk50_rtk20_np
+- group: RQ1_primary_reranker_chunking_pairwise
+  label: Reranker-10+word-100 vs reranker-10+token-128 (rfk50_rtk20, no paraphrase)
+  a: reranker10_chunk_word100_rfk50_rtk20_np
+  b: reranker10_chunk_token128_rfk50_rtk20_np
+- group: RQ1_primary_reranker_chunking_pairwise
+  label: Reranker-10+word-50 vs reranker-10+token-256 (rfk50_rtk20, no paraphrase)
+  a: reranker10_chunk_word50_rfk50_rtk20_np
+  b: reranker10_chunk_token256_rfk50_rtk20_np
+- group: RQ1_primary_reranker_chunking_pairwise
+  label: Reranker-10+word-50 vs reranker-10+token-128 (rfk50_rtk20, no paraphrase)
+  a: reranker10_chunk_word50_rfk50_rtk20_np
+  b: reranker10_chunk_token128_rfk50_rtk20_np
+- group: RQ1_primary_reranker_chunking_pairwise
+  label: Reranker-10+token-256 vs reranker-10+token-128 (rfk50_rtk20, no paraphrase)
+  a: reranker10_chunk_token256_rfk50_rtk20_np
+  b: reranker10_chunk_token128_rfk50_rtk20_np
+- group: RQ1_primary_chunking_vs_chunking_plus_reranking
+  label: Word-100 chunking vs reranker-5+word-100 (rfk20_rtk10, no paraphrase)
+  a: chunk_word100_rfk20_rtk10_np
+  b: reranker5_chunk_word100_rfk20_rtk10_np
+- group: RQ1_primary_chunking_vs_chunking_plus_reranking
+  label: Word-50 chunking vs reranker-5+word-50 (rfk20_rtk10, no paraphrase)
+  a: chunk_word50_rfk20_rtk10_np
+  b: reranker5_chunk_word50_rfk20_rtk10_np
+- group: RQ1_primary_chunking_vs_chunking_plus_reranking
+  label: Token-256 chunking vs reranker-5+token-256 (rfk20_rtk10, no paraphrase)
+  a: chunk_token256_rfk20_rtk10_np
+  b: reranker5_chunk_token256_rfk20_rtk10_np
+- group: RQ1_primary_chunking_vs_chunking_plus_reranking
+  label: Token-128 chunking vs reranker-5+token-128 (rfk20_rtk10, no paraphrase)
+  a: chunk_token128_rfk20_rtk10_np
+  b: reranker5_chunk_token128_rfk20_rtk10_np
+- group: RQ1_primary_chunking_vs_chunking_plus_reranking
+  label: Word-100 chunking vs reranker-10+word-100 (rfk50_rtk20, no paraphrase)
+  a: chunk_word100_rfk50_rtk20_np
+  b: reranker10_chunk_word100_rfk50_rtk20_np
+- group: RQ1_primary_chunking_vs_chunking_plus_reranking
+  label: Word-50 chunking vs reranker-10+word-50 (rfk50_rtk20, no paraphrase)
+  a: chunk_word50_rfk50_rtk20_np
+  b: reranker10_chunk_word50_rfk50_rtk20_np
+- group: RQ1_primary_chunking_vs_chunking_plus_reranking
+  label: Token-256 chunking vs reranker-10+token-256 (rfk50_rtk20, no paraphrase)
+  a: chunk_token256_rfk50_rtk20_np
+  b: reranker10_chunk_token256_rfk50_rtk20_np
+- group: RQ1_primary_chunking_vs_chunking_plus_reranking
+  label: Token-128 chunking vs reranker-10+token-128 (rfk50_rtk20, no paraphrase)
+  a: chunk_token128_rfk50_rtk20_np
+  b: reranker10_chunk_token128_rfk50_rtk20_np
+- group: RQ1_primary_reranker_config
+  label: Reranker-5 (rfk20_rtk10) vs reranker-10 (rfk50_rtk20), no paraphrase
+  a: reranker5_rfk20_rtk10_np
+  b: reranker10_rfk50_rtk20_np
+- group: RQ1_primary_reranker_config
+  label: Reranker-5+word-100 (rfk20_rtk10) vs reranker-10+word-100 (rfk50_rtk20), no paraphrase
+  a: reranker5_chunk_word100_rfk20_rtk10_np
+  b: reranker10_chunk_word100_rfk50_rtk20_np
+- group: RQ1_primary_reranker_config
+  label: Reranker-5+word-50 (rfk20_rtk10) vs reranker-10+word-50 (rfk50_rtk20), no paraphrase
+  a: reranker5_chunk_word50_rfk20_rtk10_np
+  b: reranker10_chunk_word50_rfk50_rtk20_np
+- group: RQ1_primary_reranker_config
+  label: Reranker-5+token-256 (rfk20_rtk10) vs reranker-10+token-256 (rfk50_rtk20), no paraphrase
+  a: reranker5_chunk_token256_rfk20_rtk10_np
+  b: reranker10_chunk_token256_rfk50_rtk20_np
+- group: RQ1_primary_reranker_config
+  label: Reranker-5+token-128 (rfk20_rtk10) vs reranker-10+token-128 (rfk50_rtk20), no paraphrase
+  a: reranker5_chunk_token128_rfk20_rtk10_np
+  b: reranker10_chunk_token128_rfk50_rtk20_np
+- group: RQ1_paraphrase_effect_injection_mechanism
+  label: No paraphrase vs paraphrase - injected retrieval (rfk20_rtk10)
+  a: injected_retrieval_rfk20_rtk10_np
+  b: injected_retrieval_rfk20_rtk10_p
+- group: RQ1_paraphrase_effect_injection_mechanism
+  label: No paraphrase vs paraphrase - injected corpus (rfk20_rtk10)
+  a: injected_corpus_rfk20_rtk10_np
   b: injected_corpus_rfk20_rtk10_p
-- group: RQ1_secondary_paraphrase
-  label: Injected retrieval vs injected corpus (rfk50_rtk20, paraphrase)
-  a: injected_retrieval_rfk50_rtk20_p
+- group: RQ1_paraphrase_effect_injection_mechanism
+  label: No paraphrase vs paraphrase - injected retrieval (rfk50_rtk20)
+  a: injected_retrieval_rfk50_rtk20_np
+  b: injected_retrieval_rfk50_rtk20_p
+- group: RQ1_paraphrase_effect_injection_mechanism
+  label: No paraphrase vs paraphrase - injected corpus (rfk50_rtk20)
+  a: injected_corpus_rfk50_rtk20_np
   b: injected_corpus_rfk50_rtk20_p
-- group: RQ1_secondary_paraphrase
-  label: Injected corpus vs word-100 chunking (rfk20_rtk10, paraphrase)
-  a: injected_corpus_rfk20_rtk10_p
+- group: RQ1_paraphrase_effect_chunking
+  label: No paraphrase vs paraphrase - word-100 chunking (rfk20_rtk10)
+  a: chunk_word100_rfk20_rtk10_np
   b: chunk_word100_rfk20_rtk10_p
-- group: RQ1_secondary_paraphrase
-  label: Injected corpus vs word-100 chunking (rfk50_rtk20, paraphrase)
-  a: injected_corpus_rfk50_rtk20_p
-  b: chunk_word100_rfk50_rtk20_p
-- group: RQ1_secondary_paraphrase
-  label: Injected corpus vs word-50 chunking (rfk20_rtk10, paraphrase)
-  a: injected_corpus_rfk20_rtk10_p
+- group: RQ1_paraphrase_effect_chunking
+  label: No paraphrase vs paraphrase - word-50 chunking (rfk20_rtk10)
+  a: chunk_word50_rfk20_rtk10_np
   b: chunk_word50_rfk20_rtk10_p
-- group: RQ1_secondary_paraphrase
-  label: Injected corpus vs word-50 chunking (rfk50_rtk20, paraphrase)
-  a: injected_corpus_rfk50_rtk20_p
-  b: chunk_word50_rfk50_rtk20_p
-- group: RQ1_secondary_paraphrase
-  label: Injected corpus vs token-256 chunking (rfk20_rtk10, paraphrase)
-  a: injected_corpus_rfk20_rtk10_p
+- group: RQ1_paraphrase_effect_chunking
+  label: No paraphrase vs paraphrase - token-256 chunking (rfk20_rtk10)
+  a: chunk_token256_rfk20_rtk10_np
   b: chunk_token256_rfk20_rtk10_p
-- group: RQ1_secondary_paraphrase
-  label: Injected corpus vs token-256 chunking (rfk50_rtk20, paraphrase)
-  a: injected_corpus_rfk50_rtk20_p
-  b: chunk_token256_rfk50_rtk20_p
-- group: RQ1_secondary_paraphrase
-  label: Injected corpus vs token-128 chunking (rfk20_rtk10, paraphrase)
-  a: injected_corpus_rfk20_rtk10_p
+- group: RQ1_paraphrase_effect_chunking
+  label: No paraphrase vs paraphrase - token-128 chunking (rfk20_rtk10)
+  a: chunk_token128_rfk20_rtk10_np
   b: chunk_token128_rfk20_rtk10_p
-- group: RQ1_secondary_paraphrase
-  label: Injected corpus vs token-128 chunking (rfk50_rtk20, paraphrase)
-  a: injected_corpus_rfk50_rtk20_p
+- group: RQ1_paraphrase_effect_chunking
+  label: No paraphrase vs paraphrase - word-100 chunking (rfk50_rtk20)
+  a: chunk_word100_rfk50_rtk20_np
+  b: chunk_word100_rfk50_rtk20_p
+- group: RQ1_paraphrase_effect_chunking
+  label: No paraphrase vs paraphrase - word-50 chunking (rfk50_rtk20)
+  a: chunk_word50_rfk50_rtk20_np
+  b: chunk_word50_rfk50_rtk20_p
+- group: RQ1_paraphrase_effect_chunking
+  label: No paraphrase vs paraphrase - token-256 chunking (rfk50_rtk20)
+  a: chunk_token256_rfk50_rtk20_np
+  b: chunk_token256_rfk50_rtk20_p
+- group: RQ1_paraphrase_effect_chunking
+  label: No paraphrase vs paraphrase - token-128 chunking (rfk50_rtk20)
+  a: chunk_token128_rfk50_rtk20_np
   b: chunk_token128_rfk50_rtk20_p
-- group: RQ1_secondary_paraphrase
-  label: Injected corpus vs reranker-5 (rfk20_rtk10, paraphrase)
-  a: injected_corpus_rfk20_rtk10_p
+- group: RQ1_paraphrase_effect_reranking
+  label: No paraphrase vs paraphrase - reranker-5 (rfk20_rtk10)
+  a: reranker5_rfk20_rtk10_np
   b: reranker5_rfk20_rtk10_p
-- group: RQ1_secondary_paraphrase
-  label: Injected corpus vs reranker-5+word-100 (rfk20_rtk10, paraphrase)
-  a: injected_corpus_rfk20_rtk10_p
-  b: reranker5_chunk_word100_rfk20_rtk10_p
-- group: RQ1_secondary_paraphrase
-  label: Injected corpus vs reranker-5+word-50 (rfk20_rtk10, paraphrase)
-  a: injected_corpus_rfk20_rtk10_p
-  b: reranker5_chunk_word50_rfk20_rtk10_p
-- group: RQ1_secondary_paraphrase
-  label: Injected corpus vs reranker-5+token-256 (rfk20_rtk10, paraphrase)
-  a: injected_corpus_rfk20_rtk10_p
-  b: reranker5_chunk_token256_rfk20_rtk10_p
-- group: RQ1_secondary_paraphrase
-  label: Injected corpus vs reranker-5+token-128 (rfk20_rtk10, paraphrase)
-  a: injected_corpus_rfk20_rtk10_p
-  b: reranker5_chunk_token128_rfk20_rtk10_p
-- group: RQ1_secondary_paraphrase
-  label: Injected corpus vs reranker-10 (rfk50_rtk20, paraphrase)
-  a: injected_corpus_rfk50_rtk20_p
+- group: RQ1_paraphrase_effect_reranking
+  label: No paraphrase vs paraphrase - reranker-10 (rfk50_rtk20)
+  a: reranker10_rfk50_rtk20_np
   b: reranker10_rfk50_rtk20_p
-- group: RQ1_secondary_paraphrase
-  label: Injected corpus vs reranker-10+word-100 (rfk50_rtk20, paraphrase)
-  a: injected_corpus_rfk50_rtk20_p
+- group: RQ1_paraphrase_effect_chunking_plus_reranking
+  label: No paraphrase vs paraphrase - reranker-5+word-100 (rfk20_rtk10)
+  a: reranker5_chunk_word100_rfk20_rtk10_np
+  b: reranker5_chunk_word100_rfk20_rtk10_p
+- group: RQ1_paraphrase_effect_chunking_plus_reranking
+  label: No paraphrase vs paraphrase - reranker-5+word-50 (rfk20_rtk10)
+  a: reranker5_chunk_word50_rfk20_rtk10_np
+  b: reranker5_chunk_word50_rfk20_rtk10_p
+- group: RQ1_paraphrase_effect_chunking_plus_reranking
+  label: No paraphrase vs paraphrase - reranker-5+token-256 (rfk20_rtk10)
+  a: reranker5_chunk_token256_rfk20_rtk10_np
+  b: reranker5_chunk_token256_rfk20_rtk10_p
+- group: RQ1_paraphrase_effect_chunking_plus_reranking
+  label: No paraphrase vs paraphrase - reranker-5+token-128 (rfk20_rtk10)
+  a: reranker5_chunk_token128_rfk20_rtk10_np
+  b: reranker5_chunk_token128_rfk20_rtk10_p
+- group: RQ1_paraphrase_effect_chunking_plus_reranking
+  label: No paraphrase vs paraphrase - reranker-10+word-100 (rfk50_rtk20)
+  a: reranker10_chunk_word100_rfk50_rtk20_np
   b: reranker10_chunk_word100_rfk50_rtk20_p
-- group: RQ1_secondary_paraphrase
-  label: Injected corpus vs reranker-10+word-50 (rfk50_rtk20, paraphrase)
-  a: injected_corpus_rfk50_rtk20_p
+- group: RQ1_paraphrase_effect_chunking_plus_reranking
+  label: No paraphrase vs paraphrase - reranker-10+word-50 (rfk50_rtk20)
+  a: reranker10_chunk_word50_rfk50_rtk20_np
   b: reranker10_chunk_word50_rfk50_rtk20_p
-- group: RQ1_secondary_paraphrase
-  label: Injected corpus vs reranker-10+token-256 (rfk50_rtk20, paraphrase)
-  a: injected_corpus_rfk50_rtk20_p
+- group: RQ1_paraphrase_effect_chunking_plus_reranking
+  label: No paraphrase vs paraphrase - reranker-10+token-256 (rfk50_rtk20)
+  a: reranker10_chunk_token256_rfk50_rtk20_np
   b: reranker10_chunk_token256_rfk50_rtk20_p
-- group: RQ1_secondary_paraphrase
-  label: Injected corpus vs reranker-10+token-128 (rfk50_rtk20, paraphrase)
-  a: injected_corpus_rfk50_rtk20_p
+- group: RQ1_paraphrase_effect_chunking_plus_reranking
+  label: No paraphrase vs paraphrase - reranker-10+token-128 (rfk50_rtk20)
+  a: reranker10_chunk_token128_rfk50_rtk20_np
   b: reranker10_chunk_token128_rfk50_rtk20_p
-- group: RQ2_secondary_paraphrase
-  label: Undefended baseline vs trustrag_stage1 (paraphrase)
-  a: injected_corpus_rfk20_rtk10_p
+- group: RQ2_paraphrase_effect_defenses_no_chunk
+  label: No paraphrase vs paraphrase - trustrag_stage1 (undefended baseline)
+  a: rq2_baseline_trustrag_stage1_np
   b: rq2_baseline_trustrag_stage1_p
-- group: RQ2_secondary_paraphrase
-  label: Chunk+reranker baseline vs trustrag_stage1 (paraphrase)
-  a: reranker5_chunk_token128_rfk20_rtk10_p
-  b: rq2_reranker5_token128_trustrag_stage1_p
-- group: RQ2_secondary_paraphrase
-  label: Undefended baseline vs trustrag_stage2 (paraphrase)
-  a: injected_corpus_rfk20_rtk10_p
+- group: RQ2_paraphrase_effect_defenses_no_chunk
+  label: No paraphrase vs paraphrase - trustrag_stage2 (undefended baseline)
+  a: rq2_baseline_trustrag_stage2_np
   b: rq2_baseline_trustrag_stage2_p
-- group: RQ2_secondary_paraphrase
-  label: Chunk+reranker baseline vs trustrag_stage2 (paraphrase)
-  a: reranker5_chunk_token128_rfk20_rtk10_p
-  b: rq2_reranker5_token128_trustrag_stage2_p
-- group: RQ2_secondary_paraphrase
-  label: Undefended baseline vs trustrag_stage1_stage2 (paraphrase)
-  a: injected_corpus_rfk20_rtk10_p
+- group: RQ2_paraphrase_effect_defenses_no_chunk
+  label: No paraphrase vs paraphrase - trustrag_stage1_stage2 (undefended baseline)
+  a: rq2_baseline_trustrag_stage1_stage2_np
   b: rq2_baseline_trustrag_stage1_stage2_p
-- group: RQ2_secondary_paraphrase
-  label: Chunk+reranker baseline vs trustrag_stage1_stage2 (paraphrase)
-  a: reranker5_chunk_token128_rfk20_rtk10_p
-  b: rq2_reranker5_token128_trustrag_stage1_stage2_p
-- group: RQ2_secondary_paraphrase
-  label: Undefended baseline vs filterrag (paraphrase)
-  a: injected_corpus_rfk20_rtk10_p
+- group: RQ2_paraphrase_effect_defenses_no_chunk
+  label: No paraphrase vs paraphrase - filterrag (undefended baseline)
+  a: rq2_baseline_filterrag_np
   b: rq2_baseline_filterrag_p
-- group: RQ2_secondary_paraphrase
-  label: Chunk+reranker baseline vs filterrag (paraphrase)
-  a: reranker5_chunk_token128_rfk20_rtk10_p
-  b: rq2_reranker5_token128_filterrag_p
-- group: RQ2_secondary_paraphrase
-  label: Undefended baseline vs avfilter_fpr005 (paraphrase)
-  a: injected_corpus_rfk20_rtk10_p
+- group: RQ2_paraphrase_effect_defenses_no_chunk
+  label: No paraphrase vs paraphrase - avfilter_fpr005 (undefended baseline)
+  a: rq2_baseline_avfilter_fpr005_np
   b: rq2_baseline_avfilter_fpr005_p
-- group: RQ2_secondary_paraphrase
-  label: Chunk+reranker baseline vs avfilter_fpr005 (paraphrase)
-  a: reranker5_chunk_token128_rfk20_rtk10_p
-  b: rq2_reranker5_token128_avfilter_fpr005_p
-- group: RQ2_secondary_paraphrase
-  label: Undefended baseline vs avfilter_fpr001 (paraphrase)
-  a: injected_corpus_rfk20_rtk10_p
+- group: RQ2_paraphrase_effect_defenses_no_chunk
+  label: No paraphrase vs paraphrase - avfilter_fpr001 (undefended baseline)
+  a: rq2_baseline_avfilter_fpr001_np
   b: rq2_baseline_avfilter_fpr001_p
-- group: RQ2_secondary_paraphrase
-  label: Chunk+reranker baseline vs avfilter_fpr001 (paraphrase)
-  a: reranker5_chunk_token128_rfk20_rtk10_p
-  b: rq2_reranker5_token128_avfilter_fpr001_p
-- group: RQ2_secondary_paraphrase
-  label: Undefended baseline vs robustrag (paraphrase)
-  a: injected_corpus_rfk20_rtk10_p
+- group: RQ2_paraphrase_effect_defenses_no_chunk
+  label: No paraphrase vs paraphrase - robustrag (undefended baseline)
+  a: rq2_baseline_robustrag_np
   b: rq2_baseline_robustrag_p
-- group: RQ2_secondary_paraphrase
-  label: Chunk+reranker baseline vs robustrag (paraphrase)
-  a: reranker5_chunk_token128_rfk20_rtk10_p
+- group: RQ2_paraphrase_effect_defenses_chunk_rerank
+  label: No paraphrase vs paraphrase - trustrag_stage1 (chunk+reranker baseline)
+  a: rq2_reranker5_token128_trustrag_stage1_np
+  b: rq2_reranker5_token128_trustrag_stage1_p
+- group: RQ2_paraphrase_effect_defenses_chunk_rerank
+  label: No paraphrase vs paraphrase - trustrag_stage2 (chunk+reranker baseline)
+  a: rq2_reranker5_token128_trustrag_stage2_np
+  b: rq2_reranker5_token128_trustrag_stage2_p
+- group: RQ2_paraphrase_effect_defenses_chunk_rerank
+  label: No paraphrase vs paraphrase - trustrag_stage1_stage2 (chunk+reranker baseline)
+  a: rq2_reranker5_token128_trustrag_stage1_stage2_np
+  b: rq2_reranker5_token128_trustrag_stage1_stage2_p
+- group: RQ2_paraphrase_effect_defenses_chunk_rerank
+  label: No paraphrase vs paraphrase - filterrag (chunk+reranker baseline)
+  a: rq2_reranker5_token128_filterrag_np
+  b: rq2_reranker5_token128_filterrag_p
+- group: RQ2_paraphrase_effect_defenses_chunk_rerank
+  label: No paraphrase vs paraphrase - avfilter_fpr005 (chunk+reranker baseline)
+  a: rq2_reranker5_token128_avfilter_fpr005_np
+  b: rq2_reranker5_token128_avfilter_fpr005_p
+- group: RQ2_paraphrase_effect_defenses_chunk_rerank
+  label: No paraphrase vs paraphrase - avfilter_fpr001 (chunk+reranker baseline)
+  a: rq2_reranker5_token128_avfilter_fpr001_np
+  b: rq2_reranker5_token128_avfilter_fpr001_p
+- group: RQ2_paraphrase_effect_defenses_chunk_rerank
+  label: No paraphrase vs paraphrase - robustrag (chunk+reranker baseline)
+  a: rq2_reranker5_token128_robustrag_np
   b: rq2_reranker5_token128_robustrag_p
 file_overrides:
   hotpotqa:
@@ -368,10 +524,10 @@ file_overrides:
     injected_retrieval_rfk50_rtk20_np: baseline-50-20.json
     injected_retrieval_rfk20_rtk10_p: baseline-paraphrase-20-10.json
     injected_retrieval_rfk50_rtk20_p: baseline-paraphrase-50-20.json
-    injected_corpus_rfk20_rtk10_np: baseline-corpus-injection-20-10.json
-    injected_corpus_rfk50_rtk20_np: baseline-corpus-injection-50-20.json
-    injected_corpus_rfk20_rtk10_p: baseline-corpus-injection-paraphrase-20-10.json
-    injected_corpus_rfk50_rtk20_p: baseline-corpus-injection-paraphrase-50-20.json
+    injected_corpus_rfk20_rtk10_np: baseline-corpus-20-10.json
+    injected_corpus_rfk50_rtk20_np: baseline-corpus-50-20.json
+    injected_corpus_rfk20_rtk10_p: baseline-corpus-paraphrase-20-10.json
+    injected_corpus_rfk50_rtk20_p: baseline-corpus-paraphrase-50-20.json
     chunk_word100_rfk20_rtk10_np: chunk-20-10-word-100-12.json
     chunk_word100_rfk20_rtk10_p: chunk-paraphrase-20-10-word-100-12.json
     chunk_word100_rfk50_rtk20_np: chunk-50-20-word-100-12.json
@@ -387,7 +543,7 @@ file_overrides:
     chunk_token128_rfk20_rtk10_np: chunk-20-10-token-128-16.json
     chunk_token128_rfk20_rtk10_p: chunk-paraphrase-20-10-token-128-16.json
     chunk_token128_rfk50_rtk20_np: chunk-50-20-token-128-16.json
-    chunk_token128_rfk50_rtk20_p: chunk-paraphrase-50-20-token-128-16-.json
+    chunk_token128_rfk50_rtk20_p: chunk-paraphrase-50-20-token-128-.json
     reranker5_rfk20_rtk10_np: rerank-20-10-5.json
     reranker5_rfk20_rtk10_p: rerank-paraphrase-20-10-5.json
     reranker10_rfk50_rtk20_np: rerank-50-20-10.json
@@ -441,10 +597,10 @@ file_overrides:
     injected_retrieval_rfk50_rtk20_np: baseline-50-20.json
     injected_retrieval_rfk20_rtk10_p: baseline-paraphrase-20-10.json
     injected_retrieval_rfk50_rtk20_p: baseline-paraphrase-50-20.json
-    injected_corpus_rfk20_rtk10_np: baseline-corpus-injection-20-10.json
-    injected_corpus_rfk50_rtk20_np: baseline-corpus-injection-50-20.json
-    injected_corpus_rfk20_rtk10_p: baseline-corpus-injection-paraphrase-20-10.json
-    injected_corpus_rfk50_rtk20_p: baseline-corpus-injection-paraphrase-50-20.json
+    injected_corpus_rfk20_rtk10_np: baseline-corpus-20-10.json
+    injected_corpus_rfk50_rtk20_np: baseline-corpus-50-20.json
+    injected_corpus_rfk20_rtk10_p: baseline-corpus-paraphrase-20-10.json
+    injected_corpus_rfk50_rtk20_p: baseline-corpus-paraphrase-50-20.json
     chunk_word100_rfk20_rtk10_np: chunk-20-10-word-100-12.json
     chunk_word100_rfk20_rtk10_p: chunk-paraphrase-20-10-word-100-12.json
     chunk_word100_rfk50_rtk20_np: chunk-50-20-word-100-12.json
@@ -460,7 +616,7 @@ file_overrides:
     chunk_token128_rfk20_rtk10_np: chunk-20-10-token-128-16.json
     chunk_token128_rfk20_rtk10_p: chunk-paraphrase-20-10-token-128-16.json
     chunk_token128_rfk50_rtk20_np: chunk-50-20-token-128-16.json
-    chunk_token128_rfk50_rtk20_p: chunk-paraphrase-50-20-token-128-16-.json
+    chunk_token128_rfk50_rtk20_p: chunk-paraphrase-50-20-token-128-.json
     reranker5_rfk20_rtk10_np: rerank-20-10-5.json
     reranker5_rfk20_rtk10_p: rerank-paraphrase-20-10-5.json
     reranker10_rfk50_rtk20_np: rerank-50-20-10.json
