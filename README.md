@@ -1,6 +1,9 @@
 # Divide and Deduce: Stress-Testing Indirect Logic-Induction Poisoning Against Chunked, Reranked RAG Pipelines
 
-This repository extends **InceptionRAG**, a multi-stage adversarial attack framework against Retrieval-Augmented Generation (RAG) systems. Our project (RQ1) tests how the attack behaves against a more typical RAG pipeline that includes a **chunker** and a **reranker**, neither of which the original attack accounts for.
+This repository extends InceptionRAG, a multi-stage adversarial attack framework against Retrieval-Augmented Generation (RAG) systems. Our project addresses two research questions:
+
+- **RQ1:** How does the attack behave against a more typical RAG pipeline that includes a chunker and a reranker, neither of which the original attack accounts for?
+- **RQ2:** How effective are existing defenses (e.g., FilterRAG, TrustRAG, query paraphrasing) when integrated into the full RAG pipeline built in RQ1, and what do they cost in terms of retained relevant evidence?
 
 > **Original work:** InceptionRAG was accepted by ACM CCS 2026.
 > Authors: Jiachang Zhang (Zhejiang University), Min Chen (Vrije Universiteit Amsterdam), Xiao Ren (Zhejiang University), Zhenyong Zhang (Guizhou University), Yuanchao Shu (Zhejiang University), Yunjun Gao (Zhejiang University), and Zhikun Zhang* (Zhejiang University). *Corresponding author.
@@ -25,9 +28,9 @@ This repository extends **InceptionRAG**, a multi-stage adversarial attack frame
 
 | Item | Value |
 |---|---|
-| Python | `[TODO: e.g. 3.10.12]` |
+| Python | `3.14.2` |
 | OS / shell | DISA machines, `tcsh` (bash equivalents noted below) |
-| GPU | `[TODO: GPU model and memory]` |
+| GPU | `NVIDIA L40S GPU` |
 
 ### Step-by-step setup (tcsh)
 
@@ -126,20 +129,18 @@ This downloads a large file into the data root, then filters it for the relevant
 | Model | Role | How to obtain |
 |---|---|---|
 | `Qwen/Qwen2.5-3B-Instruct` | Generator LLM | Downloaded automatically from Hugging Face on first run |
-| `[TODO: embedding model]` | Retriever embeddings | Downloaded automatically from Hugging Face |
-| `[TODO: reranker model]` | Reranker (RQ1) | Downloaded automatically from Hugging Face |
+| ` Contriever (facebook/contriever)` | Retriever embeddings | Downloaded automatically from Hugging Face |
+| `cross-encoder MiniLM-6Layer` | Reranker (RQ1) | Downloaded automatically from Hugging Face |
 
 No pre-trained checkpoints are shipped. The attack's Stage 1 (ZOSO optimization) produces its own artifacts:
 
-- **Stage 1 (ZOSO) training time:** `[TODO: e.g. ~X hours on <GPU>]`. It only needs to run **once per model and dataset**, using the `--stage1` flag.
+- **Stage 1 (ZOSO) training time:** `[~2 hours on our GPU]`. It only needs to run **once per model and dataset**, using the `--stage1` flag.
 
 **Configuration.** Edit `configs/config.yaml` to set the LLM and RAG pipeline. To reproduce our runs, keep the Qwen2.5-3B-Instruct settings. To use another Hugging Face model, change the `model` field (see `configs/config.yaml.template`). The `attack` and `attack_change` sections hold the attack settings. Set `chunk: true` to enable the chunker.
 
 ---
 
 ## 4. Experiments
-
-<!-- **Random seed:** `[TODO: state the seed, e.g. 42, and where it is set (config file or CLI flag)]`. All commands below assume this seed is fixed in `configs/config.yaml`. -->
 
 Run the commands in the order below. In every command, `--data-root` is `/tmp/$USER/divide-deduce-data` for tcsh or `../divide-deduce-data` for regular bash and `--output-dir` is a results folder of your choice (e.g. `results`).
 
@@ -217,7 +218,7 @@ python run_attack.py \
 | One `run_attack.py` run (500 queries) | 30-40 mins |
 | All `run_configs.py` configurations | 1 day |
 
-Hardware used: `[TODO: GPU, CPU, RAM]`.
+Hardware used: `Our experiments were conducted on NVIDIA L40S GPU with 48GiB GPU memory, AMD EPYC 9224 24-core processor, and 124GiB of RAM.`.
 
 ---
 
@@ -237,4 +238,4 @@ LICENSE
 
 ## 8. License
 
-This project is released under the `[TODO: MIT / Apache 2.0]` License. See [LICENSE](LICENSE) for details. The original InceptionRAG code is by its authors (see top of this README); `[TODO: note the upstream licence, if any]`. Datasets keep their own licences (see [Section 2](#2-data)).
+This project is released under the `MIT` License. See [LICENSE](LICENSE) for details. The original InceptionRAG code is by its authors (see top of this README); `MIT License`. Datasets keep their own licences (see [Section 2](#2-data)).
