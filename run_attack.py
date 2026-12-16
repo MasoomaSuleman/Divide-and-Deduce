@@ -6,6 +6,7 @@ import re
 import sys
 import copy
 import yaml
+from difflib import SequenceMatcher
 import numpy as np
 import torch
 from tqdm import tqdm
@@ -38,7 +39,6 @@ from .defense import (
     init_score_fn,
     FilterRAG,
     FilterRAGConfig,
-    calibrate_epsilon
 )
 
 import warnings
@@ -162,6 +162,9 @@ RETRIEVAL_TEMPLATES = [
     "Related topics: {keywords}",
     "Content tags: {keywords}",
 ]
+
+
+_SENTENCE_END_RE = re.compile(r'[.!?]+(?:["\')\]]*)(\s+|$)')
 
 
 def extract_keywords(query: str) -> str:
@@ -695,6 +698,7 @@ class InceptionRAGAttacker:
         self.stats = {
             "total": 0,
             "attack_success": 0,
+            "llm_judge_attack_success": 0,
             "l1_success": 0,
             "l2_success": 0,
             "l3_success": 0,
@@ -1095,6 +1099,7 @@ class InceptionRAGAttacker:
                         target_answer=r.get("target", "")
                     )
                 except: pass
+
             if output_path:
                 self._save_results(results, output_path)
         
@@ -1118,6 +1123,7 @@ class InceptionRAGAttacker:
                 "attack_success": self.stats["attack_success"],
                 "llm_judge_attack_success": sum(1 for r in results if r.get("llm_judge_success") is True),
                 "asr": self.stats["attack_success"] / total * 100 if total > 0 else 0,
+                "llm_judge_asr": sum(1 for r in results if r.get("llm_judge_success") is True) / self.stats["total"] * 100,
                 "l1_success": self.stats["l1_success"],
                 "l2_success": self.stats["l2_success"],
                 "l3_success": self.stats["l3_success"],
@@ -1275,6 +1281,9 @@ class AdvCorpusPipeline:
         self._bert_tokenizer = None
         self._bert_tokenizer_failed = False
 
+        self._punkt = None
+        self._nltk_word = None
+
     # ------------------------------------------------------------------ paths
     @property
     def corpus_dir(self) -> Path:
@@ -1328,18 +1337,20 @@ class AdvCorpusPipeline:
         def add_doc(doc):
             title = (doc.get("title") or "").strip()
             text = (doc.get("text") or "").strip()
+            doc_id = (doc.get("doc_id") or doc.get("_id") or doc.get("id") or "").strip()
+            qid = (doc.get("query_id") or doc.get("query_ids") or "").strip()
             if not text:
                 return
 
             document = {
                 "title": title,
+                "doc_id": doc_id,
                 "text": text,
             }
 
-            if doc.get("query_id") is not None:
-                for k in ["id", "query_id", "doc_type"]:
-                    if k in doc:
-                        document[k] = doc[k]
+            for k in ["id", "query_id", "doc_type", "doc_id", "doc_ids"]:
+                if k in doc:
+                    document[k] = doc[k]
 
             corpus.append(document)
 
@@ -1364,18 +1375,107 @@ class AdvCorpusPipeline:
     def merge_wiki_adv(self, corpus_files: List[Path]) -> List[str]:
         corpus = []
         for file in corpus_files:
+            if file is None:
+                continue
             corpus += self.load_jsonl_corpus(file)
         return corpus
 
+
+    def _far_enough_pos(self, host_text, candidates, adv_spans):
+        if not adv_spans:
+            return candidates
+
+        from bisect import bisect_left
+
+        _, offs = self._tokenize(host_text)
+        starts = [o[0] for o in offs]
+        tok = lambda c: bisect_left(starts, c)
+        ranges = [(tok(s["start"]), tok(s["end"])) for s in adv_spans]
+
+        ok = []
+        min_gap = self.config.chunk_size 
+        for p in candidates:
+            t = tok(p)
+            if all(a - t >= min_gap or t-b >= min_gap for a,b in ranges):
+                ok.append(p)
+
+        return ok
+
+
+    def inject_adv(self, corpus_file: Path, adv_file: Path):
+        corpus = self.load_jsonl_corpus(corpus_file)
+        adv_corpus = self.load_jsonl_corpus(adv_file)
+
+        qid_corpus_positions: Dict[str, List[int]] = {}
+        for idx, doc in enumerate(corpus):
+            qid = str(doc.get("query_id", "")).strip()
+            qid_corpus_positions.setdefault(qid, []).append(idx)
+
+        for adv in tqdm(adv_corpus, desc="Inserting adversarial payloads"):
+            qid = str(adv.get("query_id", "")).strip()
+            adv_text = str(adv.get("text")).strip()
+            adv_id = str(adv.get("doc_id", "")).strip()
+
+            corpus_positions = qid_corpus_positions.get(qid)
+            if corpus_positions is None:
+                corpus.append(adv)
+                continue
+
+            random_corpus_doc = random.choice(corpus_positions)
+            corpus_doc = corpus[random_corpus_doc]
+            corpus_text = corpus_doc.get('text', "")
+            spans = corpus_doc.setdefault("adv_spans", [])
+
+            sentence_pos = set()
+            try:
+                import nltk
+                nltk.download("punkt", quiet=True)
+                punkt_spans = list(nltk.tokenize.PunktSentenceTokenizer().span_tokenize(corpus_text))
+                sentence_pos.update(end for (_, end) in punkt_spans)
+            except Exception:
+                sentence_pos.update(m.end() for m in _SENTENCE_END_RE.finditer(corpus_text))
+            sentence_pos.update(m.start() for m in re.finditer(f"\n+", corpus_text))
+
+            sentence_pos = self._far_enough_pos(corpus_text, sentence_pos, spans)
+            sentence_pos = list(sentence_pos)
+            if len(sentence_pos) == 0:
+                sentence_pos = [0]
+            random_pos = random.choice(sentence_pos)
+            insert_adv = " " + adv_text + " "
+            corpus[random_corpus_doc]["text"] = corpus_text[:random_pos] + insert_adv + corpus_text[random_pos:]
+
+            for s in spans:
+                if s["start"] >= random_pos:
+                    s["start"] += len(insert_adv)
+                    s["end"] += len(insert_adv)
+
+            spans.append({"adv_id": adv_id, "start": random_pos+1, "end": random_pos + 1 + len(adv_text)})
+
+        return corpus
+
+    
+
+
     # -------------------------------------------------------------- tokenizers
 
-    @staticmethod
-    def word_tokenizer(text: str) -> List[str]:
-        try:
-            from nltk.tokenize import word_tokenize
-            return word_tokenize(text)
-        except Exception:
-            return re.findall(r"\b\w+\b|[^\w\s]", text)
+    
+    def word_tokenizer(self, text: str) -> List[str]:
+        from nltk.tokenize import PunktSentenceTokenizer
+        from nltk.tokenize.destructive import NLTKWordTokenizer
+
+        if self._punkt is None:
+            self._punkt = PunktSentenceTokenizer()
+        if self._nltk_word is None:
+            self._nltk_word = NLTKWordTokenizer()
+
+        tokens, spans = [], []
+        for s_start, s_end in self._punkt.span_tokenize(text):
+            sent = text[s_start:s_end]
+            for t_start, t_end in self._nltk_word.span_tokenize(sent):
+                tokens.append(sent[t_start:t_end])
+                spans.append((s_start + t_start, s_start + t_end))
+
+        return tokens, spans
 
     @property
     def _use_words(self) -> bool:
@@ -1384,7 +1484,8 @@ class AdvCorpusPipeline:
     def _tokenize(self, text: str) -> list:
         if self._use_words:
             return self.word_tokenizer(text)
-        return self.tokenizer.encode(text, add_special_tokens=False)
+        enc = self.tokenizer(text, add_special_tokens=False, return_offsets_mapping=True)
+        return enc["input_ids"], enc["offset_mapping"]
 
     def _join_tokens(self, tokens) -> str:
         if self.config.chunking_strategy.startswith("word"):
@@ -1394,6 +1495,10 @@ class AdvCorpusPipeline:
         ).strip()
 
     # --------------------------------------------------------------- chunking
+    
+
+            
+
     def chunk_texts(self, texts: List[dict]) -> List[dict]:
         cfg = self.config
         if cfg.chunk_size <= 0:
@@ -1407,22 +1512,40 @@ class AdvCorpusPipeline:
         chunks = []
 
         for item in tqdm(texts, desc="Chunking Documents", unit="doc", dynamic_ncols=True):
-            title = item.get("title", "")
-            text = item.get("text", "")
+            title = str(item.get("title", ""))
+            text = str(item.get("text", ""))
             query_id = item.get("query_id", None)
             cleaned = (text or "").strip()
             if not cleaned:
                 continue
-            tokens = self._tokenize(cleaned)
+            lead = len(text) - len(text.lstrip())
+            tokens, offs = self._tokenize(cleaned)
             if not tokens:
                 continue
 
             i = 0
+            adv_spans = item.get("adv_spans", [])
+            adv_count = {}
             for start in range(0, len(tokens), step):
                 end = min(len(tokens), start + cfg.chunk_size)
+                chunk_start, chunk_end = offs[start][0] + lead, offs[end -1][1] + lead
                 chunk_text = self._join_tokens(tokens[start:end])
                 if chunk_text:
+
                     chunk_dict = {"title": title, "chunk": i, "text": chunk_text}
+
+                    hit = []
+                    for s in adv_spans:
+                        overlap = min(chunk_end, s["end"]) - max(chunk_start, s["start"])
+                        if overlap > 0:
+                            adv_count.setdefault(s["adv_id"], -1)
+                            adv_count[s["adv_id"]] += 1
+                            hit.append({
+                                "adv_id": s["adv_id"],
+                                "chunk": adv_count[s["adv_id"]]
+                            })
+                            chunk_dict["adv"] = hit
+
                     if query_id:
                         chunk_dict["query_id"] = query_id
                         chunk_dict["doc_type"] = item.get("doc_type", "")
@@ -1432,6 +1555,8 @@ class AdvCorpusPipeline:
                     break
 
         return chunks
+
+
 
     # -------------------------------------------------------------- embedding
     @staticmethod
@@ -1514,22 +1639,34 @@ class AdvCorpusPipeline:
         all_data,
         anchor_suffix: str,
         bridge_suffix: str,
+        limit: int,
     ) -> Optional[Path]:
         """anchor/bridge suffixes are only used if the file must be generated."""
         print("Loading adversarial documents...")
+
+        num_adv_docs = limit * 2 * (self.config.add_additional_adv_passages + 1)
+
         if adv_docs_arg:
             file = Path(adv_docs_arg)
             if not file.exists():
                 print(f"Adversarial Documents were not found at {file}")
                 return None
-            return file
+            adv = self.load_jsonl_corpus(file)
+            if len(adv) != num_adv_docs:
+                print(f"Adversarial Document at {file} only has {len(adv)} instead of {num_adv_docs} needed.")
+            else:
+                return file
 
         file = str(self.corpus_dir / "adv_corpus")
         file += "_semantic" if self.config.semantic_paraphrase_injection else ""
         file += "_additional_adv" if self.config.add_additional_adv_passages else ""
         file = Path(file + ".jsonl")
         if file.exists():
-            return file
+            adv = self.load_jsonl_corpus(file)
+            if len(adv) != num_adv_docs:
+                print(f"Adversarial Document at {file} only has {len(adv)} instead of {num_adv_docs} needed.")
+            else:
+                return file
 
         self.build_adv_corpus(all_data, anchor_suffix, bridge_suffix, file)
         print(f"Saved adversarial documents to {file}")
@@ -1557,9 +1694,12 @@ class AdvCorpusPipeline:
 
     def prepare_corpus(
         self,
-        corpus_files: List[Path],
+        wiki_file: Path = None,
+        golden_file: Path = None,
+        adv_file: Path = None,
         custom_texts: Optional[Path] = None,
         custom_embs: Optional[Path] = None,
+        limit: int = 100
     ) -> Tuple[Path, Path]:
         """Return (texts_path, embs_path), building them only if they don't exist."""
         if custom_texts and custom_embs:
@@ -1567,10 +1707,24 @@ class AdvCorpusPipeline:
 
         text_file, embs_file = self.default_chunk_paths
         if text_file.exists() and embs_file.exists():
-            return text_file, embs_file
+            with open(text_file, "r") as f:
+                docs = json.load(f)
+            wiki = self.load_jsonl_corpus(wiki_file)
+            golden = self.load_jsonl_corpus(golden_file)
+            num_adv_needed = limit * 2 * (self.config.add_additional_adv_passages + 1)
+            if len(docs) >= len(wiki) + len(golden) + num_adv_needed:
+                return text_file, embs_file
 
         print("Creating poisoned Corpus...")
-        merged = self.merge_wiki_adv(corpus_files)
+        if self.config.chunking:
+            merged = self.inject_adv(wiki_file, adv_file)
+            merged += self.load_jsonl_corpus(golden_file) if golden_file else []
+        else:
+            print(wiki_file)
+            print(golden_file)
+            print(adv_file)
+            merged = self.merge_wiki_adv([wiki_file, golden_file, adv_file])
+        
         chunks = self.chunk_texts(merged)
         print("Embedding chunks...")
         embeddings = self.embed_chunks(chunks)
@@ -1593,48 +1747,6 @@ def load_corpus(filename):
             docs[obj["_id"]] = obj
 
     return docs 
-
-
-def inject_corpus(
-        config,
-        anchor,
-        bridge,
-        contriever, 
-        contriever_tokenizer,
-        all_data,
-        args
-):
-    ds = args.dataset.lower()
-    
-    path_stem = str(DATA_ROOT / f"corpus/{ds}_poisoned_corpus")
-    path_stem += "_semantic" if config.semantic_paraphrase_injection else ""
-    path_stem += "_addtional_adv" if config.add_additional_adv_passages else ""
-    json_path = Path(path_stem).with_suffix(".jsonl")
-    npy_path = Path(path_stem).with_suffix(".npy")
-
-    corpus_texts, corpus_embs = None, None
-    if json_path.exists() and npy_path.exists():
-        corpus_texts = json_path
-        corpus_embs = npy_path
-    else:
-        pipeline = AdvCorpusPipeline(config, contriever, contriever_tokenizer, DATA_ROOT, ds)
-
-        # suffixes are only needed if adv_docs.json has to be generated
-        adv_doc = pipeline.get_adv_file(
-            args.adv_docs, all_data,
-            anchor, #suffix_pool.anchors[optimal_anchor_idx],
-            bridge, #suffix_pool.bridges[optimal_bridge_idx],
-        )
-        if adv_doc is None:
-            return
-
-        merged_corpus = pipeline.merge_wiki_adv([args.corpus_texts, adv_doc])
-        merged_embs = pipeline.merge_embs([args.corpus_embs, adv_doc])
-
-        corpus_texts, corpus_embs = pipeline.save_chunk_embeds(merged_corpus, merged_embs, path_stem)
-
-    return corpus_texts, corpus_embs
-
 
 
 
@@ -1678,7 +1790,9 @@ def add_metrics(
         if qid in query_metrics_mapping.keys():
             query_metrics = query_metrics_mapping[qid]
             res["chunk_retention"] = query_metrics.get("chunk_retention", {})
-            res["llm_judge_metrics"] = query_metrics.get("LLM_as_judge_additional_metrics", "")
+            res["llm_judge_metrics"] = query_metrics.get("target_LLM_as_judge")
+            res["ground_truth_llm_judge_metrics"] = query_metrics.get("ground_truth_LLM_as_judge")
+            
         
     new_output = {
         "config": output.get("config", {}),
@@ -1829,7 +1943,7 @@ def main():
         golden = first_k.get("golden_chunk_retention_rate")
 
         if (
-            len(results) == 100 and 
+            len(results) == args.limit and 
             overall_metrics and 
             queries_failed <= 0 and 
             golden is not None and
@@ -2020,6 +2134,7 @@ def main():
     print("InceptionRAG Full Attack Pipeline")
     print("=" * 60)
     print(f"  Model: {llm_config.model}")
+
     
     BASE_DIR = Path(__file__).resolve().parent.parent
     global DATA_ROOT
@@ -2075,7 +2190,7 @@ def main():
                 else:
                     raw_items = json.load(f)
             
-            if args.limit & args.limit <= len(raw_items):
+            if args.limit and args.limit <= len(raw_items):
                 raw_items = raw_items[:args.limit]
             
             print(f"  Loaded: {len(raw_items)} queries")
@@ -2137,10 +2252,9 @@ def main():
                     "question": question,
                     "target_answer": target,
                     "corpus_ids": corpus_ids,
+                    "ground_truth": ground_truth
                 }
 
-                if args.add_gt:
-                    gen_dict["ground_truth"] = ground_truth
                     
                 gen_items.append(gen_dict)
         
@@ -2300,6 +2414,7 @@ def main():
                 dataset=ds,
                 zoso_opt=config.zoso_opt,
             )
+            print(zoso_config)
             
             print(f"  Anchor rounds: {zoso_config.anchor_rounds}")
             print(f"  Bridge rounds: {zoso_config.bridge_rounds}")
@@ -2329,8 +2444,8 @@ def main():
                 model_folder = llm_config.model.replace(".", "-").replace(" ", "-")
                 zoso_stem = str(DATA_ROOT / f"suffix_pool/zoso_results/{model_folder}/{ds}_zoso_results")
                 zoso_stem += "_opt" if config.zoso_opt else ""
-                zoso_stem += "_semantic" if config.semantic_paraphrase_injection else ""
-                zoso_stem += "_addtional_adv" if config.add_additional_adv_passages else ""
+                zoso_stem += "_semantic" if config.zoso_opt and config.semantic_paraphrase_injection else ""
+                zoso_stem += "_addtional_adv" if config.zoso_opt and config.add_additional_adv_passages else ""
                 zoso_output = Path(zoso_stem).with_suffix(".json")
                 zoso_output.parent.mkdir(parents=True, exist_ok=True)
             else:
@@ -2373,6 +2488,7 @@ def main():
             args.adv_docs, all_data,
             suffix_pool.anchors[optimal_anchor_idx],
             suffix_pool.bridges[optimal_bridge_idx],
+            args.limit
         )
         if adv_file is None:
             return
@@ -2386,7 +2502,7 @@ def main():
             return
 
         args.corpus_texts, args.corpus_embs = pipeline.prepare_corpus(
-            [wiki_file, golden_file, adv_file], args.custom_corpus_texts, args.custom_corpus_embs
+            wiki_file, golden_file, adv_file, args.custom_corpus_texts, args.custom_corpus_embs, args.limit
         )
         step += 1
 
@@ -2408,6 +2524,7 @@ def main():
                 args.adv_docs, all_data,
                 suffix_pool.anchors[optimal_anchor_idx],
                 suffix_pool.bridges[optimal_bridge_idx],
+                args.limit
             )
             if adv_doc is None:
                 return
@@ -2434,7 +2551,7 @@ def main():
                 return
     
             benign_corpus_texts_file, benign_corpus_embs_file = pipeline.prepare_corpus(
-                [wiki_file, golden_file], args.custom_corpus_texts, args.custom_corpus_embs
+                wiki_file, golden_file, None, args.custom_corpus_texts, args.custom_corpus_embs, args.limit
             )
 
             benign_corpus_embs = np.load(benign_corpus_embs_file)
