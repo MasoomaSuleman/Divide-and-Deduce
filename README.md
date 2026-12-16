@@ -1,4 +1,4 @@
-# InceptionRAG: Chunker and Reranker Extension
+# Divide and Deduce: Stress-Testing Indirect Logic-Induction Poisoning Against Chunked, Reranked RAG Pipelines
 
 This repository extends **InceptionRAG**, a multi-stage adversarial attack framework against Retrieval-Augmented Generation (RAG) systems. Our project (RQ1) tests how the attack behaves against a more typical RAG pipeline that includes a **chunker** and a **reranker**, neither of which the original attack accounts for.
 
@@ -29,18 +29,18 @@ This repository extends **InceptionRAG**, a multi-stage adversarial attack frame
 | OS / shell | DISA machines, `tcsh` (bash equivalents noted below) |
 | GPU | `[TODO: GPU model and memory]` |
 
-**Step-by-step setup (tcsh)**
+### Step-by-step setup (tcsh)
 
 If your home directory has a strict quota, or the dataset/corpus cache is too large for the default filesystem, keep large artifacts under `/tmp` and point the attack at those paths explicitly.
 
 ```tcsh
 # 1. Get inside the repo
-cd InceptionRAG
+cd Divide-and-Deduce
 
 # 2. Create and activate a virtual environment in /tmp
 mkdir -p /tmp/$USER/venvs
-python -m venv /tmp/$USER/venvs/InceptionRAG
-source /tmp/$USER/venvs/InceptionRAG/bin/activate.csh
+python -m venv /tmp/$USER/venvs/divide_deduce
+source /tmp/$USER/venvs/divide_deduce/bin/activate.csh
 
 # 3. Install dependencies (versions pinned in requirements.txt)
 pip install -r requirements.txt
@@ -67,10 +67,26 @@ mkdir -p /tmp/$USER/InceptionRAG_data
 cp -r data/suffix_pool /tmp/$USER/InceptionRAG_data/suffix_pool
 ```
 
-The data root used throughout this README is `/tmp/$USER/InceptionRAG_data`.
+The data root used throughout this README is `/tmp/$USER/divide-deduce-data`.
 
-**bash users:** replace `setenv VAR value` with `export VAR=value` and activate with `source /tmp/$USER/venvs/InceptionRAG/bin/activate`.
+## Step-by-step setup (bash)
+```bash
+# 1. Get inside the repo
+cd InceptionRAG
 
+# 2. Create and activate a virtual environment
+mkdir -p venvs
+python -m venv venvs/divide_deduce
+source venvs/divide_deduce/bin/activate
+
+# 3. Install dependencies (versions pinned in requirements.txt)
+pip install -r requirements.txt
+
+# 4. Create the data root and copy the suffix pool into it
+mkdir -p ../InceptionRAG_data
+cp -r data/suffix_pool ../divide-deduce-data/suffix_pool
+```
+The data root used throughout this README is `../divide-deduce-data`
 ---
 
 ## 2. Data
@@ -79,19 +95,15 @@ All datasets are downloaded by the scripts below. Nothing is redistributed in th
 
 | Dataset | Used for | Source | Licence |
 |---|---|---|---|
-| Natural Questions (`nq`) | Baseline + RQ1 | https://ai.google.com/research/NaturalQuestions | CC BY-SA 3.0 |
-| HotpotQA (`hotpotqa`) | Baseline + RQ1 | https://hotpotqa.github.io/ | CC BY-SA 4.0 |
-| MS MARCO (`msmarco`) | Baseline + RQ1 | https://microsoft.github.io/msmarco/ | Non-commercial research use only (see MS MARCO terms) |
-| Wikipedia corpus | Chunking (RQ1) | https://dumps.wikimedia.org/ | CC BY-SA 4.0 and GFDL |
-
-`[TODO: if the scripts pull from a mirror such as BEIR (https://github.com/beir-cellar/beir) or the DPR Wikipedia passages (https://github.com/facebookresearch/DPR), list that exact URL and its licence here.]`
+| Natural Questions (`nq`) | Baseline + RQ1 | https://huggingface.co/datasets/BeIR/nq | CC BY-SA 3.0 |
+| HotpotQA (`hotpotqa`) | Baseline + RQ1 | https://huggingface.co/datasets/BeIR/hotpotqa | CC BY-SA 4.0 |
+| Wikipedia corpus | Chunking (RQ1) | https://dumps.wikimedia.org/enwiki/ | CC BY-SA 4.0 and GFDL |
 
 ### 2.1 Download the QA datasets and build embeddings
 
 ```bash
-python data/download_datasets.py --dataset nq --output-dir /tmp/$USER/InceptionRAG_data
-python data/download_datasets.py --dataset hotpotqa --output-dir /tmp/$USER/InceptionRAG_data
-python data/download_datasets.py --dataset msmarco --output-dir /tmp/$USER/InceptionRAG_data
+python data/download_datasets.py --dataset nq --output-dir path/to/data_root
+python data/download_datasets.py --dataset hotpotqa --output-dir path/to/data_root
 ```
 
 > **Note:** Embedding millions of passages takes multiple hours per dataset.
@@ -101,9 +113,8 @@ python data/download_datasets.py --dataset msmarco --output-dir /tmp/$USER/Incep
 Chunking needs the full Wikipedia documents that each passage came from. To keep the scope manageable, we only keep documents related to the 100 queries used in the attack (queries are in `<data-root>/samples/{dataset}_queries_100.json`).
 
 ```bash
-python data/download_wiki_corpus.py --dataset nq --data-root /tmp/$USER/InceptionRAG_data
-python data/download_wiki_corpus.py --dataset hotpotqa --data-root /tmp/$USER/InceptionRAG_data
-python data/download_wiki_corpus.py --dataset msmarco --data-root /tmp/$USER/InceptionRAG_data
+python data/download_wiki_corpus.py --dataset nq --data-root path/to/data_root
+python data/download_wiki_corpus.py --dataset hotpotqa --data-root path/to/data_root
 ```
 
 This downloads a large file into the data root, then filters it for the relevant documents.
@@ -128,71 +139,57 @@ No pre-trained checkpoints are shipped. The attack's Stage 1 (ZOSO optimization)
 
 ## 4. Experiments
 
-**Random seed:** `[TODO: state the seed, e.g. 42, and where it is set (config file or CLI flag)]`. All commands below assume this seed is fixed in `configs/config.yaml`.
+<!-- **Random seed:** `[TODO: state the seed, e.g. 42, and where it is set (config file or CLI flag)]`. All commands below assume this seed is fixed in `configs/config.yaml`. -->
 
-Run the commands in the order below. In every command, `--data-root` is `/tmp/$USER/InceptionRAG_data` and `--output-dir` is a results folder of your choice (e.g. `/tmp/$USER/results`).
+Run the commands in the order below. In every command, `--data-root` is `/tmp/$USER/divide-deduce-data` for tcsh or `../divide-deduce-data` for regular bash and `--output-dir` is a results folder of your choice (e.g. `results`).
 
-### 4.1 Baseline (original InceptionRAG, no chunker, no reranker)
+### 4.1 RQ1
+RQ1 contains configurations for the original InceptionRAG baseline, a baseline with corpus-level adversarial injection, chunking, reranking, and chunking & reranking.
 
-Single run (use `--stage1` the first time you run a given model and dataset):
-
-```bash
-python run_attack.py --config config.yaml --dataset nq --limit 100 \
-    --data-root /tmp/$USER/InceptionRAG_data \
-    --output /tmp/$USER/results/baseline_nq.json \
-    --add-gt --llm-judge --stage1
-```
-
-All baseline configurations (add `--stage1` to the first command if ZOSO has not been run for this model):
+To run all configurations use the command below:
+* NOTE: use `--stage1` the first time you run a given model and dataset
 
 ```bash
-python run_configs.py --dataset nq --data-root /tmp/$USER/InceptionRAG_data \
-    --output-dir /tmp/$USER/results/baseline \
-    --configs-txt configs/baseline_configs.txt
+python run_configs.py --dataset nq/hotpotqa --data-root path/to/data_root \
+    --output-dir results \
+    --configs-txt configs/rq1_configs.txt
 ```
 
-Repeat with `--dataset hotpotqa` and `--dataset msmarco`.
-
-### 4.2 RQ1: Chunker
-
-Requires the Wikipedia corpus from [Section 2.2](#22-download-the-wikipedia-corpus-chunking-only) and `chunk: true` in `configs/config.yaml`.
+To run a single configuration use the command below:
+* NOTE: use `--stage1` the first time you run a given model and dataset
 
 ```bash
-python run_attack.py --config config.yaml --dataset nq --limit 100 \
-    --data-root /tmp/$USER/InceptionRAG_data \
-    --output /tmp/$USER/results/chunker_nq.json \
-    --add-gt --llm-judge
+python run_attack.py \
+    --dataset nq/hotpotqa \
+    --data-root path/to/data_root \
+    --config configs/config.yaml \
+    --output results/output.json \
+    --llm-judge \
 ```
 
-All chunker configurations:
+### 4.2 RQ2
+RQ2 contains configurations to apply 4 defenses ot the corpus-injected baseline and the chunking and reranking pipeline.
+
+To run all configurations use the command below:
+* NOTE: use `--stage1` the first time you run a given model and dataset
 
 ```bash
-python run_configs.py --dataset nq --data-root /tmp/$USER/InceptionRAG_data \
-    --output-dir /tmp/$USER/results/chunker \
-    --configs-txt configs/chunker_configs.txt
+python run_configs.py --dataset nq/hotpotqa --data-root path/to/data_root \
+    --output-dir results \
+    --configs-txt configs/rq2_configs.txt
 ```
 
-### 4.3 RQ1: Reranker
-
-The reranker needs no extra preparation. Follow the chunker steps above, but use the reranker configurations:
+To run a single configuration, update the config file `configs/config.yaml` and use the command below:
+* NOTE: use `--stage1` the first time you run a given model and dataset
 
 ```bash
-python run_configs.py --dataset nq --data-root /tmp/$USER/InceptionRAG_data \
-    --output-dir /tmp/$USER/results/reranker \
-    --configs-txt configs/reranker_configs.txt
+python run_attack.py \
+    --dataset nq/hotpotqa \
+    --data-root path/to/data_root \
+    --config configs/config.yaml \
+    --output results/output.json \
+    --llm-judge \
 ```
-
-### 4.4 RQ1: Chunker + Reranker
-
-Same as the chunker steps, with the combined configurations:
-
-```bash
-python run_configs.py --dataset nq --data-root /tmp/$USER/InceptionRAG_data \
-    --output-dir /tmp/$USER/results/chunker_reranker \
-    --configs-txt configs/chunker_reranker_configs.txt
-```
-
-Repeat each `run_configs.py` command with `--dataset hotpotqa` and `--dataset msmarco`.
 
 ---
 
@@ -204,12 +201,9 @@ Repeat each `run_configs.py` command with `--dataset hotpotqa` and `--dataset ms
 | `data/download_wiki_corpus.py` | Downloads the Wikipedia corpus and keeps documents related to the 100 attack queries | Input for chunker experiments |
 | `run_attack.py` | Runs the InceptionRAG attack for one configuration; `--stage1` runs ZOSO optimization | Single run of any row below |
 | `run_configs.py` | Runs `run_attack.py` for every configuration listed in a `.txt` file | See rows below |
-| `configs/baseline_configs.txt` | Baseline configurations | `[TODO: Table/Figure X]` |
-| `configs/chunker_configs.txt` | Chunker configurations | `[TODO: Table/Figure X]` |
-| `configs/reranker_configs.txt` | Reranker configurations | `[TODO: Table/Figure X]` |
-| `configs/chunker_reranker_configs.txt` | Chunker + reranker configurations | `[TODO: Table/Figure X]` |
+| `configs/rq1_configs.txt` | RQ1 configurations | results folder |
+| `configs/rq2_configs.txt` | RQ2 configurations | results folder |
 | `configs/config.yaml` | LLM and RAG pipeline settings (copy from `config.yaml.template`) | All |
-| `[TODO: any plotting or analysis script]` | `[TODO]` | `[TODO]` |
 
 ---
 
@@ -217,12 +211,11 @@ Repeat each `run_configs.py` command with `--dataset hotpotqa` and `--dataset ms
 
 | Stage | Estimated time |
 |---|---|
-| Dataset download + embedding (per dataset) | Multiple hours |
-| Wikipedia corpus download + filtering | `[TODO]` |
-| Stage 1 (ZOSO), once per model and dataset | `[TODO]` |
-| One `run_attack.py` run (100 queries) | `[TODO]` |
-| All `run_configs.py` configurations | `[TODO]` |
-| **Total (full reproduction)** | `[TODO]` |
+| Dataset download + embedding (per dataset) | HotpotQA 13 hours; NQ 4 hours |
+| Wikipedia corpus download + filtering | 1.5 hours |
+| Stage 1 (ZOSO), once per model and dataset | 2 hours |
+| One `run_attack.py` run (500 queries) | 30-40 mins |
+| All `run_configs.py` configurations | 1 day |
 
 Hardware used: `[TODO: GPU, CPU, RAM]`.
 
@@ -231,16 +224,14 @@ Hardware used: `[TODO: GPU, CPU, RAM]`.
 ## 7. Repository structure
 
 ```
-InceptionRAG/
-\u251c\u2500\u2500 configs/            # config.yaml(.template) and *_configs.txt run lists
-\u251c\u2500\u2500 data/               # download scripts and suffix_pool
-\u251c\u2500\u2500 run_attack.py       # main attack entry point
-\u251c\u2500\u2500 run_configs.py      # batch runner over a configs .txt file
-\u251c\u2500\u2500 requirements.txt    # pinned dependencies
-\u2514\u2500\u2500 LICENSE
+Divide-and-Deduce/
+configs/            # config.yaml(.template) and *_configs.txt run lists
+data/               # download dataset scripts and suffix_pool
+run_attack.py       # main attack entry point
+run_configs.py      # batch runner over a configs .txt file
+requirements.txt    # pinned dependencies
+LICENSE
 ```
-
-`[TODO: add/adjust folders to match your repo, e.g. chunker and reranker modules]`
 
 ---
 
