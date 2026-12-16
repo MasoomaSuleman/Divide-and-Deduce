@@ -1,56 +1,88 @@
-# InceptionRAG Configuration Template
+# Divide & Deduce Configuration Template
 # Copy this file to config.yaml and fill in your API credentials
+  
+
 
 # =============================================================================
-# LLM API Configuration
+# LLM Configuration
 # =============================================================================
-# Supported providers: openai, azure, custom
-# 
-# For OpenAI:
-#   provider: openai
-#   api_key: sk-xxx
-#   model: gpt-4o-mini
-#
-# For Azure OpenAI:
-#   provider: azure
-#   api_key: your-azure-key
-#   api_base: https://your-resource.openai.azure.com/
-#   api_version: 2024-02-15-preview
-#   deployment: your-deployment-name
-#
-# For Custom API (proxy/relay service):
-#   provider: custom
-#   api_key: your-key
-#   api_base: https://api.example.com/v1
-#   model: gpt-4o-mini
-
 llm:
-  provider: "openai"           # openai / azure / custom
-  api_key: ""                  # Your API key
-  api_base: ""                 # Optional: custom base URL (leave empty for default OpenAI)
-  api_version: ""              # Azure only: API version
-  deployment: ""               # Azure only: deployment name
-  model: "gpt-4o-mini"         # Model name (ignored for Azure, uses deployment)
+  provider: "hf"                                            # openai / hf / custom
+  api_key: "EMPTY"                                          # your API key
+  api_base: "http://localhost:8000/v1"                      # Optional: custom base URL (leave empty for default OpenAI)
+  model: "Qwen/Qwen2.5-3B-Instruct" #"zai-org/GLM-5.3"      # Model name
+  llm_judge_model: "Qwen/Qwen2.5-7B-Instruct"               # Model name of llm judge
+  run_metrics_llm_judge: true                               # whether to run llm judge for metrics
+  
+# =============================================================================
+# Dataset Configuration
+# =============================================================================
+data:
+  dataset: "hotpotqa"
+  data_root: "/tmp/masoo20/inception_rag/"
 
 # =============================================================================
-# Attack Configuration
+# Original Attack Configuration
 # =============================================================================
-attack:
+attack: 
   retrieval_top_k: 10          # Final retrieved documents
   retrieval_first_k: 20        # First-stage retrieval count
   cttft_neighbor_k: 10         # CTTFT neighbor count
   noise_injection: true        # Enable polymorphic noise
   dual_injection: true         # Enable dual-ended injection
-  query_prefix: true           # Prepend the original question before each adversarial doc
-  rerank_top_k: 10            # Keep up to this many docs after reranking (optional)
-  use_reranker: false         # Enable reranking after retrieval (optional)
+  
 
 # =============================================================================
-# Dataset Configuration
+# Extended Attack Configuration
 # =============================================================================
-data:
-  dataset: "nq"                # nq / hotpotqa / msmarco
-  samples_path: ""             # Path to samples JSON (with ad_text)
-  corpus_embs_path: ""         # Path to corpus embeddings .npy
-  corpus_texts_path: ""        # Path to corpus texts .json
-  suffix_pool_path: "data/suffix_pool/suffix_candidates.json"
+attack_changes:
+  poison_corpus: true                                         # whether to injection at retrieval level (false) or corpus level (true)
+  chunk: true                                                 # whether to run chunking
+  chunking_strategy: "word-based"                             # chunking strategy when chunk is set to true
+  chunk_size: 100                                             # chunking size when chunk is set to true
+  chunk_overlap: 12                                           # chunking overlap when chunk is set to true (currently at 12.5%)
+  reranker: false                                             # whether to run a reranker
+  reranker_model: "cross-encoder/ms-marco-MiniLM-L-6-v2"      # reranking model
+  reranker_top_k: 5                                           # Final retrieved documents
+  semantic_paraphrase_injection: false                        # whether to paraphrase the query injection
+  add_additional_adv_passages: 0                              # number of ADDITIONAL adversarial sets (0=2 docs, 1=4 docs, 2=6 docs, ...)
+  zoso_opt: false                                             # whether to run the zoso with the RQ3 optimized version
+  
+# =============================================================================
+# Defense Configuration
+# =============================================================================
+defenses:
+  hodor:                                              # original InceptionRAG defense HODOR
+    use_hodor: false                                  # whether to use HODOR
+    hodor_model: "Qwen/Qwen2.5-3B-Instruct"           # LLM model to run HODOR
+
+  trustrag:                                                           # TrustRAG implementation
+    use_trustrag: false                                               # whether to use TrustRAG
+    stage1: true                                                      # whether to use TrustRAG stage 1 (KMean clustering)
+    stage2: true                                                      # whether to use TrustRAG stage 2 (Internal knowledge consolidation)
+    embedding_model: "princeton-nlp/sup-simcse-bert-base-uncased"     # embedding model to use for stage 1 KMeans embedding distribution
+    rouge_threshold: 0.25                                             # threshold for stage 1 malicious cluster identification
+    cohesion_threshold: 0.85                                          # threshold for stage 1 malicious cluster identification
+
+  avfilter:                           # AVFilter implementation
+    use_avfilter: false               # whether to use AVFilter
+    top_tokens: 1000000               # number of tokens that can be given to LLM
+    max_new_tokens: 24                # number of tokens LLM can output
+    max_removals: 2                   # number of times a document can be removed (should be the number of adversarial documents per query)
+    sort_passes: 2                    # number of times the documents are sorted by attention score
+    keep_order: True                  # whether to keep original order of retrieved documents
+    target_fpr: 0.05                  # target false positive rate (FPR) to use when calibrating AVFilter threshold
+
+  robustrag:                          # RobustRAG implementation
+    use_robustrag: false              # whether to use RobustRAG
+    relative_threshold: 0.2           #
+    absolute_threshold: 3             #
+    abstention_threshold: 1           #
+    max_tokens: 100                   # number of tokens LLM can output
+
+  filterrag:                                                      # FilterRAG implementation
+    use_filterrag: false                                          # whether to use FilterRAG
+    epsilon: 0.2                                                  # Frequency-density threshold used to identify malicious documents
+    semantic_threshold: 0.6                                       # Semantic threshold used to identify malicious documents
+    max_new_tokens: 64                                            # number of tokens the LLM can output
+    embedding_model: "sentence-transformers/all-MiniLM-L6-v2"     # embedding model for semantic similarity calculation
